@@ -1,10 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-const VOICES = new Set(["Puck", "Fenrir", "Orus", "Charon", "Algenib", "Leda", "Umbriel", "Iapetus"]);
+const VOICES = new Set([
+  "Puck",
+  "Fenrir",
+  "Orus",
+  "Charon",
+  "Algenib",
+  "Leda",
+  "Umbriel",
+  "Iapetus",
+  "Achird",
+]);
 const CEREMONY_VOICE = "Algenib";
 const GIRL_VOICE = "Leda";
 const SOUTH_VOICE = "Umbriel";
 const CV_VOICE = "Iapetus";
+const CHILL_VOICE = "Achird";
 
 export const Route = createFileRoute("/api/tts")({
   server: {
@@ -48,7 +59,9 @@ export const Route = createFileRoute("/api/tts")({
               : "بنبرة واثقة ودّية معتدلة";
 
         const direction =
-          voice === CV_VOICE
+          voice === CHILL_VOICE
+            ? `اقرأ النص التالي بصوت شاب سعودي اسمه سلطان عمره أربع وعشرون سنة، بلهجة سعودية عامية طبيعية، بصوت هادئ فيه دلع خفيف ونعومة، كأنه يرسل رسالة صوتية (فويس) ويسولف مع أحد أصدقائه: طبقة صوت مريحة ليست مرتفعة ولا منخفضة بل أقرب للمنخفض، قريبة وحميمية وبإيقاع محادثة عفوي، ${pace}${energy >= 8 ? "، بحيوية لطيفة مع بقاء الصوت هادئاً" : energy <= 3 ? "، بهدوء أكثر ونبرة ناعمة منخفضة" : ""}. اقرأ النص حرفياً ولا تقرأ هذه التعليمات:\n\n${text}`
+            : voice === CV_VOICE
             ? `اقرأ النص التالي بصوت شاب سعودي اسمه ماجد عمره ثمانية وعشرون عاماً، بلهجة سعودية بيضاء مهذّبة قريبة من الفصحى بدون أي ألفاظ عامية، بإلقاء رسمي نوعاً ما، ${mood}، ${pace}. كأنه في مقابلة يعرض سيرته الذاتية أمام لجنة: ثقة هادئة غير متكلّفة، وقفات قصيرة بين أقسام السيرة، وإبراز خفيف للمؤهلات والخبرات وأسماء الجهات والسنوات. اقرأ النص حرفياً ولا تقرأ هذه التعليمات:\n\n${text}`
             : voice === SOUTH_VOICE
             ? `اقرأ النص التالي بصوت شاب سعودي اسمه سامي عمره عشرين سنة، بلهجة سعودية جنوبية عامية بدوية، بمخارج ونغمة أهل الجنوب، بنبرة عفوية طبيعية غير رسمية، ${pace}${energy >= 8 ? "، بحماس وحيوية واضحة" : energy <= 3 ? "، بهدوء ورزانة" : ""}، كأنه يسولف مع ربعه. اقرأ النص حرفياً ولا تقرأ هذه التعليمات:\n\n${text}`

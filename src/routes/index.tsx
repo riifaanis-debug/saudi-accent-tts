@@ -31,6 +31,7 @@ const VOICES = [
   { id: "Leda", name: "نوف", desc: "بنت عشرينية عامية بدلع" },
   { id: "Umbriel", name: "سامي", desc: "شاب عشريني جنوبي بدوي" },
   { id: "Iapetus", name: "ماجد", desc: "شاب 28 سنة رسمي يعرض سيرته" },
+  { id: "Achird", name: "سلطان", desc: "شاب 24 سنة عامي هادئ بدلع" },
 ];
 
 export const Route = createFileRoute("/")({
@@ -96,7 +97,13 @@ function Index() {
 
     let script = value;
     try {
-      if (!raw && voice !== "Leda" && voice !== "Umbriel" && voice !== "Iapetus") {
+      if (
+        !raw &&
+        voice !== "Leda" &&
+        voice !== "Umbriel" &&
+        voice !== "Iapetus" &&
+        voice !== "Achird"
+      ) {
         setStage("rewriting");
         const result = await rewrite({ data: { text: value } });
         if (!result.ok) {
