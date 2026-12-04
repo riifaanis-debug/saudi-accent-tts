@@ -4,7 +4,10 @@ export type TtsError = { status: number; message?: string | undefined };
 
 /** Splits long text at sentence boundaries into chunks safely under the model limit. */
 export function chunkForTts(text: string, maxChars = 700): string[] {
-  const sentences = text.match(/[^.!?؟،\n]+[.!?؟\n]*/g) ?? [text];
+  const sentences =
+    text.match(
+      /[^.!?؟،\n\u263A\uFE0F\u{1F923}]+(?:[.!?؟\n]*[ \t]*(?:\u263A\uFE0F?|\u{1F923})+)?[.!?؟\n]*/gu,
+    ) ?? [text];
   const chunks: string[] = [];
   let current = "";
   const flush = () => {
