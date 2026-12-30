@@ -8,6 +8,13 @@
       "when": 1798600389212,
       "tag": "0000_create_private_audio_archive",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798600740596,
+      "tag": "0001_restrict_audio_archive_grants",
+      "breakpoints": true
     }
   ]
 }

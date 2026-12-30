@@ -19,7 +19,7 @@ export type AudioSavePort = {
 export async function saveAudioJob(job: AudioSaveJob, port: AudioSavePort): Promise<void> {
   if (!job.blob.size) throw new Error("المقطع فارغ ولا يمكن حفظه.");
   const checkOwner = async () => {
-    if (await port.currentUserId() !== job.userId) {
+    if ((await port.currentUserId()) !== job.userId) {
       throw new Error("سجّل الدخول بالحساب الذي ولّد المقطع لإكمال حفظه.");
     }
   };

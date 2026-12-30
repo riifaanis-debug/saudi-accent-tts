@@ -70,7 +70,9 @@ function Index() {
   const queryClient = useQueryClient();
   const userIdRef = useRef<string | null>(null);
   userIdRef.current = user?.id ?? null;
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error" | "skipped">("idle");
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error" | "skipped">(
+    "idle",
+  );
   const [saveJob, setSaveJob] = useState<AudioSaveJob | null>(null);
   const saveMutation = useMutation({
     mutationFn: saveGeneratedAudio,
@@ -171,8 +173,13 @@ function Index() {
       });
       if (generationUserId) {
         const job: AudioSaveJob = {
-          id: crypto.randomUUID(), userId: generationUserId, blob, script, voice,
-          speed: speed[0] ?? 1, energy: energy[0] ?? 6,
+          id: crypto.randomUUID(),
+          userId: generationUserId,
+          blob,
+          script,
+          voice,
+          speed: speed[0] ?? 1,
+          energy: energy[0] ?? 6,
         };
         setSaveJob(job);
         setSaveState("saving");
@@ -216,7 +223,8 @@ function Index() {
             صوت العرض المصرفي
           </h1>
           <p className="mt-3 text-sm leading-7 text-primary-foreground/75 sm:text-base">
-            اكتب نصك، ونحوّله لصوت شاب سعودي بلهجة نجدية واثقة، كأنه يعرض المشروع أمام لجنة في البنك.
+            اكتب نصك، ونحوّله لصوت شاب سعودي بلهجة نجدية واثقة، كأنه يعرض المشروع أمام لجنة في
+            البنك.
           </p>
         </div>
       </div>
@@ -283,9 +291,7 @@ function Index() {
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <Label>مستوى الحماسة والود</Label>
-                <span className="text-xs text-muted-foreground">
-                  {energy[0] ?? 6} / 10
-                </span>
+                <span className="text-xs text-muted-foreground">{energy[0] ?? 6} / 10</span>
               </div>
               <Slider min={1} max={10} step={1} value={energy} onValueChange={setEnergy} />
               <div className="flex justify-between text-xs text-muted-foreground">
@@ -350,7 +356,8 @@ function Index() {
                 className="resize-y bg-secondary/40 text-base leading-8"
               />
               <p className="text-xs text-muted-foreground">
-                تقدر تعدّل النص هنا، وبعدها اضغط «استمع» مع تحديد «أرسل نصي كما هو» إذا نسخته للأعلى.
+                تقدر تعدّل النص هنا، وبعدها اضغط «استمع» مع تحديد «أرسل نصي كما هو» إذا نسخته
+                للأعلى.
               </p>
             </CardContent>
           </Card>
@@ -366,13 +373,31 @@ function Index() {
               <div aria-live="polite" className="text-sm leading-6">
                 {saveState === "saving" && <p role="status">جاري الحفظ…</p>}
                 {saveState === "saved" && <p role="status">تم حفظ المقطع</p>}
-                {saveState === "skipped" && <p>هذا المقطع غير محفوظ داخل الموقع. سجّل الدخول قبل توليد المقاطع التالية للحفظ التلقائي.</p>}
-                {saveState === "error" && <>
-                  <p role="alert" className="text-destructive">تعذر حفظ المقطع. الملف ما زال متاحاً للتشغيل والتنزيل.</p>
-                  <Button variant="outline" disabled={busy || !saveJob} onClick={() => {
-                    if (saveJob) { setSaveState("saving"); saveMutation.mutate(saveJob); }
-                  }}>إعادة محاولة الحفظ</Button>
-                </>}
+                {saveState === "skipped" && (
+                  <p>
+                    هذا المقطع غير محفوظ داخل الموقع. سجّل الدخول قبل توليد المقاطع التالية للحفظ
+                    التلقائي.
+                  </p>
+                )}
+                {saveState === "error" && (
+                  <>
+                    <p role="alert" className="text-destructive">
+                      تعذر حفظ المقطع. الملف ما زال متاحاً للتشغيل والتنزيل.
+                    </p>
+                    <Button
+                      variant="outline"
+                      disabled={busy || !saveJob}
+                      onClick={() => {
+                        if (saveJob) {
+                          setSaveState("saving");
+                          saveMutation.mutate(saveJob);
+                        }
+                      }}
+                    >
+                      إعادة محاولة الحفظ
+                    </Button>
+                  </>
+                )}
               </div>
               <Button asChild variant="secondary" className="w-full">
                 <a href={audioUrl} download="عرض-مصرفي.wav">

@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { saveAudioJob, type AudioSaveJob, type AudioSavePort } from "./audio-save";
 
-const job: AudioSaveJob = { id: "clip-one", userId: "owner", blob: new Blob(["wav"]), script: "النص الكامل", voice: "Puck", speed: 1, energy: 6 };
+const job: AudioSaveJob = {
+  id: "clip-one",
+  userId: "owner",
+  blob: new Blob(["wav"]),
+  script: "النص الكامل",
+  voice: "Puck",
+  speed: 1,
+  energy: 6,
+};
 
 function memoryPort() {
   let status: "pending" | "ready" | undefined;
@@ -10,9 +18,20 @@ function memoryPort() {
   const calls: string[] = [];
   const port: AudioSavePort = {
     currentUserId: async () => "owner",
-    reserve: async (value) => { rows.add(value.id); status ??= "pending"; calls.push("reserve"); return status; },
-    upload: async (path, blob) => { files.set(path, blob); calls.push("upload"); },
-    complete: async () => { status = "ready"; calls.push("complete"); },
+    reserve: async (value) => {
+      rows.add(value.id);
+      status ??= "pending";
+      calls.push("reserve");
+      return status;
+    },
+    upload: async (path, blob) => {
+      files.set(path, blob);
+      calls.push("upload");
+    },
+    complete: async () => {
+      status = "ready";
+      calls.push("complete");
+    },
   };
   return { port, files, rows, calls, status: () => status };
 }
@@ -36,7 +55,9 @@ describe("الحفظ التلقائي", () => {
   it("فشل الرفع لا يعتبر حفظاً مكتملاً وإعادة المحاولة لا تكرر المقطع", async () => {
     const store = memoryPort();
     const upload = store.port.upload;
-    store.port.upload = async () => { throw new Error("offline"); };
+    store.port.upload = async () => {
+      throw new Error("offline");
+    };
     await expect(saveAudioJob(job, store.port)).rejects.toThrow("offline");
     expect(store.status()).toBe("pending");
     store.port.upload = upload;
@@ -49,7 +70,9 @@ describe("الحفظ التلقائي", () => {
   it("إعادة المحاولة بعد فشل تسجيل الاكتمال تستخدم نفس الملف", async () => {
     const store = memoryPort();
     const complete = store.port.complete;
-    store.port.complete = async () => { throw new Error("offline"); };
+    store.port.complete = async () => {
+      throw new Error("offline");
+    };
     await expect(saveAudioJob(job, store.port)).rejects.toThrow();
     expect(store.status()).toBe("pending");
     store.port.complete = complete;
