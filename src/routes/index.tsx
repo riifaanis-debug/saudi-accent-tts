@@ -32,6 +32,7 @@ const VOICES = [
   { id: "Umbriel", name: "سامي", desc: "شاب عشريني جنوبي بدوي" },
   { id: "Iapetus", name: "ماجد", desc: "شاب 28 سنة رسمي يعرض سيرته" },
   { id: "Achird", name: "سلطان", desc: "شاب 24 سنة عامي هادئ بدلع" },
+  { id: "Algieba", name: "الراوي الوثائقي | Arabic Documentary Narrator" },
 ];
 
 export const Route = createFileRoute("/")({
@@ -102,7 +103,8 @@ function Index() {
         voice !== "Leda" &&
         voice !== "Umbriel" &&
         voice !== "Iapetus" &&
-        voice !== "Achird"
+        voice !== "Achird" &&
+        voice !== "Algieba"
       ) {
         setStage("rewriting");
         const result = await rewrite({ data: { text: value } });
@@ -205,7 +207,7 @@ function Index() {
                   <SelectContent>
                     {VOICES.map((v) => (
                       <SelectItem key={v.id} value={v.id}>
-                        {v.name} — {v.desc}
+                        {"desc" in v ? `${v.name} — ${v.desc}` : v.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
