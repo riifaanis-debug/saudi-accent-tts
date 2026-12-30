@@ -3,6 +3,12 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { Download, Loader2, Mic, Volume2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { AudioAccount } from "@/components/audio-account";
+import { AudioArchive } from "@/components/audio-archive";
+import { useAudioSession } from "@/components/audio-session";
+import { saveGeneratedAudio } from "@/lib/audio-archive";
+import type { AudioSaveJob } from "@/lib/audio-save";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -60,6 +66,25 @@ export const Route = createFileRoute("/")({
 type Stage = "idle" | "rewriting" | "speaking";
 
 function Index() {
+  const { user, loading: accountLoading } = useAudioSession();
+  const queryClient = useQueryClient();
+  const userIdRef = useRef<string | null>(null);
+  userIdRef.current = user?.id ?? null;
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error" | "skipped">("idle");
+  const [saveJob, setSaveJob] = useState<AudioSaveJob | null>(null);
+  const saveMutation = useMutation({
+    mutationFn: saveGeneratedAudio,
+    onSuccess: (_data, job) => {
+      if (userIdRef.current === job.userId) {
+        setSaveState("saved");
+        setSaveJob(null);
+        void queryClient.invalidateQueries({ queryKey: ["audio-clips", job.userId, "list"] });
+      }
+    },
+    onError: (_error, job) => {
+      if (userIdRef.current === job.userId) setSaveState("error");
+    },
+  });
   const rewrite = useServerFn(rewriteText);
   const [text, setText] = useState("");
   const [voice, setVoice] = useState("Puck");
@@ -78,7 +103,7 @@ function Index() {
     };
   }, []);
 
-  const busy = stage !== "idle";
+  const busy = stage !== "idle" || saveMutation.isPending;
   const remaining = MAX - text.length;
 
   const handleError = (status: number, message?: string) => {
@@ -86,6 +111,8 @@ function Index() {
   };
 
   const onSubmit = async () => {
+    if (busy || accountLoading) return;
+    const generationUserId = user?.id ?? null;
     const value = text.trim();
     if (!value) {
       toast.error("اكتب النص أول، المربع فاضي.");
@@ -129,7 +156,12 @@ function Index() {
         setStage("idle");
         return;
       }
-      const url = URL.createObjectURL(pcmToWav(pcm));
+      const blob = pcmToWav(pcm);
+      if (generationUserId !== userIdRef.current) {
+        setStage("idle");
+        return;
+      }
+      const url = URL.createObjectURL(blob);
       if (urlRef.current) URL.revokeObjectURL(urlRef.current);
       urlRef.current = url;
       setAudioUrl(url);
@@ -137,6 +169,19 @@ function Index() {
       requestAnimationFrame(() => {
         audioRef.current?.play().catch(() => {});
       });
+      if (generationUserId) {
+        const job: AudioSaveJob = {
+          id: crypto.randomUUID(), userId: generationUserId, blob, script, voice,
+          speed: speed[0] ?? 1, energy: energy[0] ?? 6,
+        };
+        setSaveJob(job);
+        setSaveState("saving");
+        // A failed save never discards the playable file or regenerates audio.
+        await saveMutation.mutateAsync(job).catch(() => {});
+      } else {
+        setSaveState("skipped");
+        setSaveJob(null);
+      }
     } catch (err) {
       const e = err as TtsError;
       if (typeof e?.status === "number") handleError(e.status, e.message);
@@ -144,6 +189,15 @@ function Index() {
       setStage("idle");
     }
   };
+
+  useEffect(() => {
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    urlRef.current = null;
+    setAudioUrl(null);
+    setScriptOut("");
+    setSaveJob(null);
+    setSaveState("idle");
+  }, [user?.id]);
 
   return (
     <main className="min-h-screen bg-background">
@@ -168,6 +222,7 @@ function Index() {
       </div>
 
       <div className="mx-auto max-w-3xl space-y-5 px-5 py-8">
+        <AudioAccount busy={busy} />
         <Card className="shadow-sm">
           <CardContent className="space-y-5 p-5 sm:p-6">
             <div className="space-y-2">
@@ -256,7 +311,7 @@ function Index() {
 
             <Button
               onClick={onSubmit}
-              disabled={busy}
+              disabled={busy || accountLoading}
               size="lg"
               className="h-12 w-full text-base font-semibold"
             >
@@ -308,6 +363,17 @@ function Index() {
                 <Volume2 className="size-5 text-accent" /> الملف الصوتي
               </div>
               <audio ref={audioRef} src={audioUrl} controls className="w-full" />
+              <div aria-live="polite" className="text-sm leading-6">
+                {saveState === "saving" && <p role="status">جاري الحفظ…</p>}
+                {saveState === "saved" && <p role="status">تم حفظ المقطع</p>}
+                {saveState === "skipped" && <p>هذا المقطع غير محفوظ داخل الموقع. سجّل الدخول قبل توليد المقاطع التالية للحفظ التلقائي.</p>}
+                {saveState === "error" && <>
+                  <p role="alert" className="text-destructive">تعذر حفظ المقطع. الملف ما زال متاحاً للتشغيل والتنزيل.</p>
+                  <Button variant="outline" disabled={busy || !saveJob} onClick={() => {
+                    if (saveJob) { setSaveState("saving"); saveMutation.mutate(saveJob); }
+                  }}>إعادة محاولة الحفظ</Button>
+                </>}
+              </div>
               <Button asChild variant="secondary" className="w-full">
                 <a href={audioUrl} download="عرض-مصرفي.wav">
                   <Download className="size-4" /> تنزيل الملف الصوتي
@@ -316,6 +382,7 @@ function Index() {
             </CardContent>
           </Card>
         )}
+        <AudioArchive voiceName={(id) => VOICES.find((value) => value.id === id)?.name ?? id} />
       </div>
     </main>
   );

@@ -147,3 +147,11 @@
     font-family: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
   }
 }
+
+/* Google requires its own button palette rather than the app's brand colors. */
+.google-account-button {
+  background: #ffffff;
+  color: #1f1f1f;
+  border: 1px solid #747775;
+}
+.google-account-button:hover { background: #f2f2f2; color: #1f1f1f; }
